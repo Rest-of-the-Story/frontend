@@ -4,6 +4,7 @@ import { client } from '@/sanity'
 import pageQuery from '@/queries/pages'
 import { useHead } from '@vueuse/head'
 import { useLocalBusinessSchema, truncateForDescription } from '@/composables/useStructuredData'
+import { useFooterStore } from '@/store/useFooterStore'
 
 // Homepage title fallback when the Sanity `seo.title` field is empty.
 // A CMS-set seo.title always wins over this.
@@ -98,8 +99,17 @@ function deriveDescription(content) {
   return truncateForDescription(parts.join(' ').trim(), 160)
 }
 
-// LocalBusiness (ConsignmentShop) JSON-LD — homepage only.
-useLocalBusinessSchema(() => props.slug === 'home')
+// LocalBusiness (ConsignmentShop) JSON-LD — homepage only. Hours come from this
+// page's hours list and the phone from the footer, so Google sees what the shop
+// edits in the CMS (falls back to defaults if either can't be read).
+const footerStore = useFooterStore()
+useLocalBusinessSchema(
+  () => props.slug === 'home',
+  () => ({
+    hours: page.value?.content?.find(b => b?._type === 'contactInfoSection' && Array.isArray(b.hours))?.hours,
+    phone: footerStore.contactInfo?.phone
+  })
+)
 
 // reactive head so tags update without stacking
 useHead(() => {
