@@ -35,9 +35,11 @@ export const useSiteSettingsStore = defineStore('siteSettings', {
       }
     }
 
-    // ✅ Inject favicon dynamically
+    // Fallback only: index.html ships static icons (public/favicon.*), which
+    // crawlers and Google results need. Only use the CMS favicon if those are missing.
     const faviconUrl = this.settings?.favicon?.asset?.url
-    if (faviconUrl) {
+    const hasStaticIcon = document.querySelector("link[rel~='icon'][href^='/favicon']")
+    if (faviconUrl && !hasStaticIcon) {
       let link = document.querySelector("link[rel~='icon']")
       if (!link) {
         link = document.createElement('link')
